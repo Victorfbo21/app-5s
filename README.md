@@ -2,10 +2,10 @@
 
 Monorepo com **npm Workspaces** contendo duas aplicações independentes:
 
-| App                             | Stack                                       | Porta dev | Porta container |
-| ------------------------------- | ------------------------------------------- | --------- | --------------- |
-| `apps/web` (`@qualidade5s/web`) | React 19 + Vite + TypeScript + React Router | 5173      | 8080 (nginx)    |
-| `apps/api` (`@qualidade5s/api`) | Node.js 22 + Express 5 + TypeScript (ESM)   | 3000      | 3000            |
+| App                             | Stack                                                                           | Porta dev | Porta container |
+| ------------------------------- | ------------------------------------------------------------------------------- | --------- | --------------- |
+| `apps/web` (`@qualidade5s/web`) | React 19 + Vite + TypeScript + React Router + Tailwind v4 + shadcn/ui + Zustand | 5173      | 8080 (nginx)    |
+| `apps/api` (`@qualidade5s/api`) | Node.js 22 + Express 5 + TypeScript (ESM)                                       | 3000      | 3000            |
 
 ## Visão geral da arquitetura
 
@@ -23,16 +23,20 @@ Monorepo com **npm Workspaces** contendo duas aplicações independentes:
 │   ├── web/                    # React + Vite
 │   │   ├── public/
 │   │   ├── src/
-│   │   │   ├── assets/  components/  hooks/  types/
-│   │   │   ├── features/       # código por funcionalidade (ex.: features/health)
+│   │   │   ├── features/       # código por funcionalidade (components/ hooks/ store/ api/ + index.ts)
+│   │   │   ├── pages/          # páginas finas que compõem features
+│   │   │   ├── routes/         # definição de rotas (router.tsx)
 │   │   │   ├── layouts/        # layouts de página (RootLayout)
-│   │   │   ├── lib/            # utilitários de infraestrutura (env.ts)
-│   │   │   ├── routes/         # definição de rotas e páginas
+│   │   │   ├── components/ui/  # componentes do shadcn/ui
+│   │   │   ├── stores/         # stores Zustand globais
+│   │   │   ├── lib/            # infraestrutura (env.ts, utils.ts)
 │   │   │   ├── services/       # cliente HTTP da API
-│   │   │   ├── styles/
+│   │   │   ├── styles/         # Tailwind + tokens do tema
+│   │   │   ├── assets/  hooks/  types/
 │   │   │   ├── test/           # setup do Vitest
 │   │   │   ├── App.tsx
 │   │   │   └── main.tsx
+│   │   ├── components.json     # configuração do CLI do shadcn/ui
 │   │   ├── .env.example
 │   │   ├── eslint.config.js
 │   │   ├── index.html

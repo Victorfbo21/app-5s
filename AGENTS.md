@@ -33,7 +33,7 @@ A comunicação entre eles é **somente HTTP**: o web chama `VITE_API_URL` e a A
   npm install -D <pkg> -w @qualidade5s/web     # dependência de desenvolvimento
   ```
 - O `.npmrc` usa `save-exact=true` e `engine-strict=true`. Antes de adicionar uma dependência, confira se ela suporta a versão de Node do projeto.
-- Declare cada dependência no `package.json` do app que a usa. A raiz só tem ferramentas de repositório (`concurrently`, `prettier`).
+- Declare cada dependência no `package.json` do app que a usa. A raiz só tem ferramentas de repositório (`concurrently`, `prettier`, `prettier-plugin-tailwindcss`).
 
 ## Comandos (rode da raiz)
 
