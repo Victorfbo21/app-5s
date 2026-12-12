@@ -1,0 +1,16 @@
+# Contexto = raiz do monorepo. Envia só o que o web precisa.
+**
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!packages/shared/**
+!apps/web/**
+!.docker/web/nginx.conf
+!.docker/web/security-headers.conf
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example

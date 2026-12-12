@@ -1,0 +1,14 @@
+# Contexto = raiz do monorepo. Envia só o que a API precisa.
+**
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!packages/shared/**
+!apps/api/**
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example

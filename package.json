@@ -1,0 +1,31 @@
+{
+  "name": "qualidade5s",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n web,api -c cyan,magenta \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "npm run dev -w @qualidade5s/web",
+    "dev:api": "npm run dev -w @qualidade5s/api",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build -w @qualidade5s/web",
+    "build:api": "npm run build -w @qualidade5s/api",
+    "test": "npm run test --workspaces --if-present",
+    "test:web": "npm run test -w @qualidade5s/web",
+    "test:api": "npm run test -w @qualidade5s/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0",
+    "prettier": "3.10.2"
+  }
+}
