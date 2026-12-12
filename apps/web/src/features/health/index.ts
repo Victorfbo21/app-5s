@@ -1,1 +1,1 @@
-export { HealthStatus } from './HealthStatus';
+export { HealthStatus } from './components/HealthStatus';
