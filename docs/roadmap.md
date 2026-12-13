@@ -17,7 +17,7 @@ Guia passo a passo para construção incremental do produto (MVP Yplastic + Evol
 | [`docs/prds/06-dashboard-e-ranking.md`](./prds/06-dashboard-e-ranking.md)                | Ranking de áreas, Dashboard de KPIs e exportação Excel/PDF (US10, US11) |
 | [`docs/prds/07-evolucao-reincidencia-e-benchmarking.md`](./prds/07-evolucao-reincidencia-e-benchmarking.md) | Fase 2: Reincidência de NC e Benchmarking Multi-Unidades (US12, US13) |
 | [`apps/api/docs/architecture.md`](../apps/api/docs/architecture.md)                      | Arquitetura em camadas da API, Entra ID, Azure Blob Storage e relatórios |
-| [`apps/api/docs/database.md`](../apps/api/docs/database.md)                              | Modelagem Prisma/PostgreSQL, índices, migrações e seed                |
+| [`apps/api/docs/database.md`](../apps/api/docs/database.md)                              | Modelagem Prisma/SQL Server (`[5s]`), índices, migrações e seed       |
 | [`apps/api/docs/api-contracts.md`](../apps/api/docs/api-contracts.md)                    | Contratos REST e estrutura de tipos em `@qualidade5s/shared`          |
 | [`apps/web/docs/architecture.md`](../apps/web/docs/architecture.md)                      | Arquitetura feature-based React, rotas RBAC, MSAL e design system     |
 | [`apps/web/docs/offline-sync.md`](../apps/web/docs/offline-sync.md)                      | Arquitetura PWA, schema Dexie.js e máquina de estados da fila de sync |
@@ -66,9 +66,9 @@ flowchart TD
 
 ---
 
-## Fase 0 — Fundação Técnica, PostgreSQL e Prisma (Sprint 1)
+## Fase 0 — Fundação Técnica, SQL Server e Prisma (Sprint 1)
 
-**Objetivo:** preparar o banco de dados PostgreSQL, o Prisma ORM, o seed inicial e os contratos base compartilhados sem quebrar a independência entre `apps/api` e `apps/web`.  
+**Objetivo:** preparar o banco de dados SQL Server 2019/2022 (schema `[5s]`), o Prisma ORM, o seed inicial e os contratos base compartilhados sem quebrar a independência entre `apps/api` e `apps/web`.  
 **PRDs relacionados:** Infraestrutura base para todos os PRDs.  
 **Dependências previstas:** `prisma` (dev), `@prisma/client` (runtime) em `@qualidade5s/api`.
 
@@ -78,7 +78,7 @@ flowchart TD
 - [ ] **API — Prisma e Banco (`apps/api`):**
   - [ ] Instalar `prisma` (dev) e `@prisma/client` (runtime) em `@qualidade5s/api` (da raiz, com `-w @qualidade5s/api`).
   - [ ] Criar `apps/api/prisma/schema.prisma` conforme [`apps/api/docs/database.md`](../apps/api/docs/database.md).
-  - [ ] Gerar migração inicial (`migrations/`) e configurar `apps/api/prisma/seed.ts` (5 Sensos, `ScoringConfig`, unidade `YPL` e admin inicial).
+  - [ ] Garantir a criação do schema `[5s]`, gerar a migração inicial pelo Prisma (`migrations/`, complementada com `CHECK` constraints e índices únicos filtrados) e configurar `apps/api/prisma/seed.ts` (5 Sensos, `ScoringConfig`, unidade `YPL` e admin inicial).
   - [ ] Criar `apps/api/src/config/prisma.ts` e integrar desconexão limpa no graceful shutdown de `apps/api/src/server.ts`.
   - [ ] Adicionar `DATABASE_URL` e `APP_TIMEZONE` em `apps/api/src/config/env.ts`, `apps/api/.env.example` e `README.md`.
   - [ ] Expandir `HttpError` e `error-handler.ts` para tratar `ZodError` (`400`) e erros Prisma conhecidos (`P2002` → `409`, `P2025` → `404`), mantendo `{ error: { message, requestId } }`.
@@ -87,7 +87,7 @@ flowchart TD
 
 ### Critérios de Pronto (DoD)
 
-- [ ] Migração e seed rodam de forma idempotente em PostgreSQL local.
+- [ ] Migração (com schema `[5s]`, `CHECK` constraints e índices únicos filtrados) e seed rodam de forma idempotente em SQL Server 2019/2022.
 - [ ] `GET /health` e testes existentes continuam passando sem efeitos colaterais em `app.ts`.
 - [ ] Build Docker da API conclui com sucesso e container sobe sem root (`node`).
 
@@ -236,7 +236,7 @@ flowchart TD
 - [ ] **Contratos (`packages/shared`):** criar `dashboard.ts` (`DashboardFilters`, `DashboardSummaryResponse`, `AreaRankingResponse`, `AreaRankingItemDto`, `RankingMode`).
 - [ ] **API (`apps/api`):**
   - [ ] Instalar `exceljs` e `pdfkit` (`@types/pdfkit` em dev) em `@qualidade5s/api`.
-  - [ ] Implementar consultas agregadas otimizadas em PostgreSQL para `GET /api/v1/dashboard/summary` (KPIs, média por senso, distribuição de faixas, série mensal e SLA de planos).
+  - [ ] Implementar consultas agregadas otimizadas em SQL Server para `GET /api/v1/dashboard/summary` (KPIs, média por senso, distribuição de faixas, série mensal e SLA de planos).
   - [ ] Implementar `GET /api/v1/dashboard/ranking` suportando `mode=LATEST` (padrão) e `mode=AVERAGE`, critérios de desempate, delta vs. auditoria anterior, motivo da Trava de Excelência e lista de áreas sem auditoria no período.
   - [ ] Implementar `services/reports/excel-exporter.ts` (`GET /api/v1/exports/excel`) e `services/reports/pdf-exporter.ts` (`GET /api/v1/exports/pdf`) com checagem de permissão RBAC (`ADMIN`, `EXECUTIVE`, `AREA_LEADER`).
   - [ ] Escrever testes cobrindo desempate do ranking, delta, modo `LATEST` vs. `AVERAGE`, permissões e geração válida dos streams `.xlsx` e `.pdf`.

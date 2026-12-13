@@ -68,7 +68,7 @@ Todos os KPIs respeitam os filtros ativos (período, unidade, área, tipo de dep
 
 ### RN03 — Atualização Imediata
 
-- Todas as consultas de ranking e dashboard leem diretamente dos dados consolidados no PostgreSQL (com índices compostos em `(unit_id, area_id, audited_at)` e `(status, due_date)`), garantindo reflexo imediato assim que `POST /api/v1/audits/sync` ou a baixa de um plano de ação for concluída.
+- Todas as consultas de ranking e dashboard leem diretamente dos dados consolidados no SQL Server (com índices compostos em `(unit_id, area_id, audited_at)` e `(status, due_date)`), garantindo reflexo imediato assim que `POST /api/v1/audits/sync` ou a baixa de um plano de ação for concluída.
 
 ### RN04 — Permissões e Exportação
 
@@ -124,7 +124,7 @@ Todos os KPIs respeitam os filtros ativos (período, unidade, área, tipo de dep
 
 ## 5. Requisitos Não Funcionais
 
-- **Performance:** resposta dos endpoints de dashboard e ranking em $< 500\text{ms}$ para 1 ano de histórico da planta (índices adequados em PostgreSQL).
+- **Performance:** resposta dos endpoints de dashboard e ranking em $< 500\text{ms}$ para 1 ano de histórico da planta (índices adequados em SQL Server).
 - **Identidade visual:** usar os tokens da marca definidos em `apps/web/AGENTS.md` (`primary` #003B8E, `cta` #2CC4E5, `eco` #18A84B para Excelência/sucesso, e tokens semânticos claros para Atenção/Atrasado).
 - **Responsividade:** layout fluido em desktop (widescreen para gestão à vista / TV na fábrica), tablet e smartphone.
 

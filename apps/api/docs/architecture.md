@@ -11,7 +11,7 @@ Documento de referência arquitetural do backend da Plataforma Digital de Audito
 | Runtime e linguagem       | Node.js 22 (ESM com `NodeNext`) + TypeScript (`strict`, `noUncheckedIndexedAccess`)    |
 | Servidor HTTP             | Express 5 (`createApp()` isolado de `server.ts`)                                       |
 | Validação de entrada/env  | Zod v4 (`src/schemas/` e `src/config/env.ts`)                                          |
-| Banco de dados e ORM      | PostgreSQL + Prisma ORM (`apps/api/prisma/`)                                           |
+| Banco de dados e ORM      | SQL Server 2019/2022 (schema `[5s]`) + Prisma ORM (`apps/api/prisma/`)                 |
 | Autenticação corporativa  | Microsoft Entra ID — validação de JWT OIDC via JWKS (`jose`, previsto na Fase 1)       |
 | Storage de evidências     | Azure Blob Storage (`@azure/storage-blob`, previsto na Fase 3) com interface abstrata  |
 | Exportação de relatórios  | Excel `.xlsx` (`exceljs`) e PDF (`pdfkit`), previstos na Fase 5                        |
@@ -32,7 +32,7 @@ apps/api/
 │   ├── architecture.md
 │   ├── database.md
 │   └── api-contracts.md
-├── prisma/                        # (Fase 0) Schema, migrações e seed PostgreSQL
+├── prisma/                        # (Fase 0) Schema, migrações e seed SQL Server ([5s])
 │   ├── schema.prisma
 │   ├── migrations/
 │   └── seed.ts
@@ -204,7 +204,7 @@ Função pura `calculateAuditScore(input)` sem acesso a I/O:
 
 ## 6. Relatórios, Exportação e Consultas Analíticas
 
-- **Dashboard e Ranking:** agregações executadas no PostgreSQL (via Prisma `groupBy` / `$queryRaw` tipado quando necessário para `DISTINCT ON (area_id)` no modo `LATEST`), garantindo resposta sub-500ms sem carregar datasets completos na memória do Node.
+- **Dashboard e Ranking:** agregações executadas no SQL Server (via Prisma `groupBy` / `$queryRaw` tipado com `ROW_NUMBER() OVER (PARTITION BY area_id ORDER BY audited_at DESC)` em CTE ou `CROSS APPLY` no modo `LATEST`, sempre qualificando tabelas no schema `[5s]`), garantindo resposta sub-500ms sem carregar datasets completos na memória do Node.
 - **Status `OVERDUE` dinâmico:** calculado comparando `dueDate` com a data atual no fuso da planta (`APP_TIMEZONE`, padrão `America/Fortaleza`).
 - **Exportação Excel (`.xlsx`):** gerada via `exceljs` em stream direto para `res` com headers `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` e `Content-Disposition: attachment`.
 - **Exportação PDF:** gerada via `pdfkit` em stream com cabeçalho institucional, filtros aplicados, tabela de KPIs, ranking e lista de NCs pendentes.
@@ -226,7 +226,7 @@ Função pura `calculateAuditScore(input)` sem acesso a I/O:
   ```
   > `message` e `requestId` são **sempre** presentes. `code` e `details` (ex.: erros de campo Zod em respostas `400`) são opcionais. Erros `5xx` nunca vazam stack trace nem mensagens internas de banco/SDK.
 - **Logs:** sempre prefixados com `[${req.id}]`, sem vazar tokens Bearer, SAS URLs assinadas, strings de conexão ou dados sensíveis.
-- **Health check (`GET /health`):** mantém o contrato `HealthResponse` e pode expor opcionalmente `/health/ready` para verificação de conectividade com o PostgreSQL no Coolify.
+- **Health check (`GET /health`):** mantém o contrato `HealthResponse` e pode expor opcionalmente `/health/ready` para verificação de conectividade com o SQL Server no Coolify.
 
 ---
 
@@ -239,7 +239,7 @@ Função pura `calculateAuditScore(input)` sem acesso a I/O:
 | `NODE_ENV`                       | Atual  |         Não         | `development`, `test` ou `production`                                  |
 | `PORT`                           | Atual  |         Não         | Porta HTTP (padrão `3000`)                                             |
 | `CORS_ORIGIN`                    | Atual  |         Sim         | Origens permitidas do web, separadas por vírgula                       |
-| `DATABASE_URL`                   | Fase 0 |         Sim         | Connection string PostgreSQL para o Prisma                             |
+| `DATABASE_URL`                   | Fase 0 |         Sim         | Connection string SQL Server para o Prisma (com `;schema=5s`)          |
 | `APP_TIMEZONE`                   | Fase 0 |         Não         | Fuso horário da planta (padrão `America/Fortaleza`)                    |
 | `ENTRA_TENANT_ID`                | Fase 1 |         Sim         | Tenant ID do Microsoft Entra ID                                        |
 | `ENTRA_API_AUDIENCE`             | Fase 1 |         Sim         | Audience / Application ID URI esperada no JWT                          |

@@ -49,7 +49,7 @@ Ao finalizar/sincronizar uma auditoria $A$ da área $X$, para cada item $i$ aval
      - Calcula a sequência consecutiva (`recurrenceStreak`, ex.: 2ª vez seguida, 3ª vez seguida).
    - Se em $A_{\text{prev}}$ o item foi `NA`, o algoritmo pode opcionalmente olhar a última auditoria em que o critério foi aplicável (regra padrão: olhar a **última auditoria imediatamente anterior** da área; se o critério foi `NA`, não conta como quebra nem como confirmação — olhar a última avaliação aplicável dentro de uma janela configurável, padrão últimos 180 dias).
 3. Caso o item na auditoria anterior tenha sido `CONFORME` ou `PARCIAL`, `isRecurrent = false` e `previousNcItemId = null`.
-4. **Restrição de integridade do banco:** como `previousNcItemId` é `@unique` no Prisma (cadeia ligada 1:1), apenas a próxima auditoria cronologicamente posterior aponta para a anterior. Se uma auditoria atrasada offline for sincronizada fora de ordem cronológica, o serviço recalcula o encadeamento daquele critério naquela área em transação para manter a cadeia cronológica consistente.
+4. **Restrição de integridade do banco:** como `previousNcItemId` possui índice único filtrado no SQL Server (`WHERE [previous_nc_item_id] IS NOT NULL`, garantindo cadeia ligada 1:1 mesmo com múltiplos registros `NULL`), apenas a próxima auditoria cronologicamente posterior aponta para a anterior. Se uma auditoria atrasada offline for sincronizada fora de ordem cronológica, o serviço recalcula o encadeamento daquele critério naquela área em transação para manter a cadeia cronológica consistente.
 
 ### RN02 — Alerta Antecipado durante a Auditoria (Online e Offline)
 
@@ -87,7 +87,7 @@ Ao finalizar/sincronizar uma auditoria $A$ da área $X$, para cada item $i$ aval
 
 **Cenários de borda:**
 
-- Auditoria offline sincronizada fora de ordem cronológica (ex.: auditoria de segunda sincronizada depois da auditoria de quarta) → o serviço reorganiza os ponteiros `previousNcItemId` na ordem real de `auditedAt` sem erro de constraint `@unique`.
+- Auditoria offline sincronizada fora de ordem cronológica (ex.: auditoria de segunda sincronizada depois da auditoria de quarta) → o serviço reorganiza os ponteiros `previousNcItemId` na ordem real de `auditedAt` sem violação do índice único filtrado.
 - Critério avaliado pela primeira vez naquela área → `isRecurrent = false`.
 
 ---

@@ -137,7 +137,7 @@ Foco na entrada em produção para os auditores, suporte assistido e evolução 
 
 ## 3. Modelagem Inicial do Banco de Dados (Prisma Schema)
 
-Abaixo está o schema base em **Prisma ORM (PostgreSQL)** contemplando o MVP e a estrutura preparada para reincidência e comparativo multi-unidades.
+Abaixo está o schema base em **Prisma ORM (SQL Server 2019/2022, schema `[5s]`)** contemplando o MVP e a estrutura preparada para reincidência e comparativo multi-unidades. A versão completa e evoluída (com `ScoringConfig`, `ActionPlanEvent`, `AuditLog`, `CHECK` constraints e *Filtered Unique Indexes* em T-SQL) é mantida em [`apps/api/docs/database.md`](../apps/api/docs/database.md).
 
 ```prisma
 generator client {
@@ -145,50 +145,21 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlserver"
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  AUDITOR
-  AREA_LEADER
-  ADMIN
-}
-
-enum AuditStatus {
-  DRAFT
-  SYNCED
-}
-
-enum AuditClassification {
-  EXCELENCIA
-  MUITO_BOM
-  BOM
-  ATENCAO
-}
-
-enum ItemEvaluation {
-  CONFORME
-  PARCIAL
-  NC
-  NA
-}
-
-enum EvidenceType {
-  BEFORE
-  AFTER
-}
-
-enum ActionPlanStatus {
-  PENDING
-  IN_PROGRESS
-  OVERDUE
-  COMPLETED
-}
+// Valores de domínio reforçados via CHECK constraints nas migrations SQL:
+// - User.role:            AUDITOR | AREA_LEADER | EXECUTIVE | ADMIN
+// - Audit.status:         DRAFT | SYNCED
+// - Audit.classification: EXCELENCIA | MUITO_BOM | BOM | ATENCAO
+// - AuditItem.evaluation: CONFORME | PARCIAL | NC | NA
+// - Evidence.evidenceType: BEFORE | AFTER
+// - ActionPlan.status:    PENDING | IN_PROGRESS | COMPLETED (OVERDUE derivado)
 
 model Unit {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @db.VarChar(100)
+  id        String   @id @default(uuid()) @db.UniqueIdentifier
+  name      String   @db.NVarChar(100)
   code      String   @unique @db.VarChar(20)
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at")
@@ -201,16 +172,16 @@ model Unit {
 }
 
 model Area {
-  id             String   @id @default(uuid()) @db.Uuid
-  unitId         String   @map("unit_id") @db.Uuid
-  leaderId       String?  @map("leader_id") @db.Uuid
-  name           String   @db.VarChar(100)
-  departmentType String?  @map("department_type") @db.VarChar(50)
+  id             String   @id @default(uuid()) @db.UniqueIdentifier
+  unitId         String   @map("unit_id") @db.UniqueIdentifier
+  leaderId       String?  @map("leader_id") @db.UniqueIdentifier
+  name           String   @db.NVarChar(100)
+  departmentType String?  @map("department_type") @db.NVarChar(50)
   active         Boolean  @default(true)
   createdAt      DateTime @default(now()) @map("created_at")
 
-  unit   Unit    @relation(fields: [unitId], references: [id])
-  leader User?   @relation("AreaLeader", fields: [leaderId], references: [id])
+  unit   Unit    @relation(fields: [unitId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  leader User?   @relation("AreaLeader", fields: [leaderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   audits Audit[]
 
   @@index([unitId])
@@ -218,15 +189,15 @@ model Area {
 }
 
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
-  unitId    String?  @map("unit_id") @db.Uuid
-  name      String   @db.VarChar(120)
-  email     String   @unique @db.VarChar(150)
-  role      UserRole @default(AUDITOR)
+  id        String   @id @default(uuid()) @db.UniqueIdentifier
+  unitId    String?  @map("unit_id") @db.UniqueIdentifier
+  name      String   @db.NVarChar(120)
+  email     String   @unique @db.NVarChar(150)
+  role      String   @default("AUDITOR") @db.VarChar(30)
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at")
 
-  unit                Unit?        @relation(fields: [unitId], references: [id])
+  unit                Unit?        @relation(fields: [unitId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   ledAreas            Area[]       @relation("AreaLeader")
   auditsPerformed     Audit[]      @relation("AuditAuditor")
   assignedActionPlans ActionPlan[] @relation("ActionPlanResponsible")
@@ -239,7 +210,7 @@ model User {
 model Sense {
   id                 Int     @id @default(autoincrement())
   code               String  @unique @db.VarChar(5)
-  name               String  @db.VarChar(50)
+  name               String  @db.NVarChar(50)
   weight             Decimal @default(20.00) @db.Decimal(5, 2)
   minExcellenceScore Decimal @default(80.00) @map("min_excellence_score") @db.Decimal(5, 2)
 
@@ -250,16 +221,16 @@ model Sense {
 }
 
 model Criterion {
-  id              String   @id @default(uuid()) @db.Uuid
+  id              String   @id @default(uuid()) @db.UniqueIdentifier
   senseId         Int      @map("sense_id")
   code            String   @unique @db.VarChar(15)
-  description     String   @db.Text
-  evaluationGuide String?  @map("evaluation_guide") @db.Text
+  description     String   @db.NVarChar(Max)
+  evaluationGuide String?  @map("evaluation_guide") @db.NVarChar(Max)
   isCritical      Boolean  @default(false) @map("is_critical")
   active          Boolean  @default(true)
   createdAt       DateTime @default(now()) @map("created_at")
 
-  sense      Sense       @relation(fields: [senseId], references: [id])
+  sense      Sense       @relation(fields: [senseId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   auditItems AuditItem[]
 
   @@index([senseId])
@@ -267,23 +238,23 @@ model Criterion {
 }
 
 model Audit {
-  id                   String               @id @default(uuid()) @db.Uuid
-  clientOfflineId      String?              @unique @map("client_offline_id") @db.Uuid
-  unitId               String               @map("unit_id") @db.Uuid
-  areaId               String               @map("area_id") @db.Uuid
-  auditorId            String               @map("auditor_id") @db.Uuid
-  auditedAt            DateTime             @map("audited_at")
-  status               AuditStatus          @default(DRAFT)
-  totalScore           Decimal?             @map("total_score") @db.Decimal(5, 2)
-  classification       AuditClassification?
-  excellenceDowngraded Boolean              @default(false) @map("excellence_downgraded")
-  downgradeReason      String?              @map("downgrade_reason") @db.VarChar(255)
-  syncedAt             DateTime?            @map("synced_at")
-  createdAt            DateTime             @default(now()) @map("created_at")
+  id                   String    @id @default(uuid()) @db.UniqueIdentifier
+  clientOfflineId      String    @unique @map("client_offline_id") @db.UniqueIdentifier
+  unitId               String    @map("unit_id") @db.UniqueIdentifier
+  areaId               String    @map("area_id") @db.UniqueIdentifier
+  auditorId            String    @map("auditor_id") @db.UniqueIdentifier
+  auditedAt            DateTime  @map("audited_at")
+  status               String    @default("DRAFT") @db.VarChar(30)
+  totalScore           Decimal?  @map("total_score") @db.Decimal(5, 2)
+  classification       String?   @db.VarChar(30)
+  excellenceDowngraded Boolean   @default(false) @map("excellence_downgraded")
+  downgradeReason      String?   @map("downgrade_reason") @db.NVarChar(500)
+  syncedAt             DateTime? @map("synced_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
 
-  unit        Unit              @relation(fields: [unitId], references: [id])
-  area        Area              @relation(fields: [areaId], references: [id])
-  auditor     User              @relation("AuditAuditor", fields: [auditorId], references: [id])
+  unit        Unit              @relation(fields: [unitId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  area        Area              @relation(fields: [areaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  auditor     User              @relation("AuditAuditor", fields: [auditorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   senseScores AuditSenseScore[]
   items       AuditItem[]
 
@@ -293,33 +264,34 @@ model Audit {
 }
 
 model AuditSenseScore {
-  id                   String  @id @default(uuid()) @db.Uuid
-  auditId              String  @map("audit_id") @db.Uuid
-  senseId              Int     @map("sense_id")
-  score                Decimal @db.Decimal(5, 2)
-  applicableItemsCount Int     @map("applicable_items_count")
+  id                   String   @id @default(uuid()) @db.UniqueIdentifier
+  auditId              String   @map("audit_id") @db.UniqueIdentifier
+  senseId              Int      @map("sense_id")
+  score                Decimal? @db.Decimal(5, 2)
+  applicableItemsCount Int      @map("applicable_items_count")
 
-  audit Audit @relation(fields: [auditId], references: [id], onDelete: Cascade)
-  sense Sense @relation(fields: [senseId], references: [id])
+  audit Audit @relation(fields: [auditId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sense Sense @relation(fields: [senseId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([auditId, senseId])
   @@map("audit_sense_scores")
 }
 
 model AuditItem {
-  id               String         @id @default(uuid()) @db.Uuid
-  auditId          String         @map("audit_id") @db.Uuid
-  criterionId      String         @map("criterion_id") @db.Uuid
-  evaluation       ItemEvaluation
-  scoreFactor      Decimal?       @map("score_factor") @db.Decimal(3, 2)
-  isRecurrent      Boolean        @default(false) @map("is_recurrent")
-  previousNcItemId String?        @unique @map("previous_nc_item_id") @db.Uuid
-  notes            String?        @db.Text
+  id               String   @id @default(uuid()) @db.UniqueIdentifier
+  auditId          String   @map("audit_id") @db.UniqueIdentifier
+  criterionId      String   @map("criterion_id") @db.UniqueIdentifier
+  evaluation       String   @db.VarChar(30)
+  scoreFactor      Decimal? @map("score_factor") @db.Decimal(3, 2)
+  isRecurrent      Boolean  @default(false) @map("is_recurrent")
+  // Unicidade 1:1 garantida por Filtered Unique Index (WHERE previous_nc_item_id IS NOT NULL)
+  previousNcItemId String?  @map("previous_nc_item_id") @db.UniqueIdentifier
+  notes            String?  @db.NVarChar(Max)
 
-  audit          Audit        @relation(fields: [auditId], references: [id], onDelete: Cascade)
-  criterion      Criterion    @relation(fields: [criterionId], references: [id])
-  previousNcItem AuditItem?   @relation("NcRecurrence", fields: [previousNcItemId], references: [id])
-  nextNcItem     AuditItem?   @relation("NcRecurrence")
+  audit          Audit       @relation(fields: [auditId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  criterion      Criterion   @relation(fields: [criterionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  previousNcItem AuditItem?  @relation("NcRecurrence", fields: [previousNcItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  nextNcItems    AuditItem[] @relation("NcRecurrence")
   evidences      Evidence[]
   actionPlan     ActionPlan?
 
@@ -329,34 +301,34 @@ model AuditItem {
 }
 
 model Evidence {
-  id           String       @id @default(uuid()) @db.Uuid
-  auditItemId  String       @map("audit_item_id") @db.Uuid
-  fileUrl      String       @map("file_url") @db.Text
-  fileName     String?      @map("file_name") @db.VarChar(150)
-  evidenceType EvidenceType @default(BEFORE) @map("evidence_type")
-  capturedAt   DateTime     @map("captured_at")
+  id           String   @id @default(uuid()) @db.UniqueIdentifier
+  auditItemId  String   @map("audit_item_id") @db.UniqueIdentifier
+  blobPath     String   @unique @map("blob_path") @db.NVarChar(450)
+  fileName     String?  @map("file_name") @db.NVarChar(150)
+  evidenceType String   @default("BEFORE") @map("evidence_type") @db.VarChar(30)
+  capturedAt   DateTime @map("captured_at")
 
-  auditItem AuditItem @relation(fields: [auditItemId], references: [id], onDelete: Cascade)
+  auditItem AuditItem @relation(fields: [auditItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([auditItemId])
   @@map("evidences")
 }
 
 model ActionPlan {
-  id               String           @id @default(uuid()) @db.Uuid
-  auditItemId      String           @unique @map("audit_item_id") @db.Uuid
-  responsibleId    String           @map("responsible_id") @db.Uuid
-  ncDescription    String           @map("nc_description") @db.Text
-  correctiveAction String           @map("corrective_action") @db.Text
-  dueDate          DateTime         @map("due_date") @db.Date
-  status           ActionPlanStatus @default(PENDING)
-  completedAt      DateTime?        @map("completed_at")
-  completedById    String?          @map("completed_by_id") @db.Uuid
-  createdAt        DateTime         @default(now()) @map("created_at")
+  id               String    @id @default(uuid()) @db.UniqueIdentifier
+  auditItemId      String    @unique @map("audit_item_id") @db.UniqueIdentifier
+  responsibleId    String    @map("responsible_id") @db.UniqueIdentifier
+  ncDescription    String    @map("nc_description") @db.NVarChar(Max)
+  correctiveAction String    @map("corrective_action") @db.NVarChar(Max)
+  dueDate          DateTime  @map("due_date") @db.Date
+  status           String    @default("PENDING") @db.VarChar(30)
+  completedAt      DateTime? @map("completed_at")
+  completedById    String?   @map("completed_by_id") @db.UniqueIdentifier
+  createdAt        DateTime  @default(now()) @map("created_at")
 
-  auditItem   AuditItem @relation(fields: [auditItemId], references: [id], onDelete: Cascade)
-  responsible User      @relation("ActionPlanResponsible", fields: [responsibleId], references: [id])
-  completedBy User?     @relation("ActionPlanCompletedBy", fields: [completedById], references: [id])
+  auditItem   AuditItem @relation(fields: [auditItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  responsible User      @relation("ActionPlanResponsible", fields: [responsibleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  completedBy User?     @relation("ActionPlanCompletedBy", fields: [completedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([responsibleId, status, dueDate])
   @@map("action_plans")
