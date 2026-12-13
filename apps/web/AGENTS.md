@@ -2,6 +2,13 @@
 
 Frontend em **React 19 + Vite + TypeScript + React Router 7**, com **Tailwind CSS v4 + shadcn/ui** e **Zustand**, gerado como arquivos estáticos e servido por nginx. Leia antes o [`AGENTS.md` da raiz](../../AGENTS.md).
 
+## Documentação do Frontend (`docs/`)
+
+Consulte a especificação arquitetural antes de criar features, rotas ou fluxos offline:
+
+- [`docs/architecture.md`](docs/architecture.md): mapa de features e rotas RBAC, autenticação Microsoft Entra ID (MSAL), cliente HTTP, design system mobile-first e compressão de imagens.
+- [`docs/offline-sync.md`](docs/offline-sync.md): PWA (`vite-plugin-pwa`), modelagem IndexedDB (`Dexie.js`), gestão de sessão offline e máquina de estados da fila de sincronização.
+
 ## Comandos
 
 Rode da raiz com `-w @qualidade5s/web`, ou dentro desta pasta:

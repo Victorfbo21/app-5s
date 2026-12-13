@@ -2,6 +2,14 @@
 
 API em **Node.js 22 + Express 5 + TypeScript (ESM)**. Leia antes o [`AGENTS.md` da raiz](../../AGENTS.md).
 
+## Documentação da API (`docs/`)
+
+Consulte a especificação arquitetural antes de criar rotas, serviços ou alterar o banco:
+
+- [`docs/architecture.md`](docs/architecture.md): camadas, autenticação Microsoft Entra ID (JWKS), RBAC, Azure Blob Storage (SAS), motor de cálculo 5S, sincronização idempotente e relatórios.
+- [`docs/database.md`](docs/database.md): modelagem PostgreSQL/Prisma, evolução do schema, índices, migrações e seed inicial.
+- [`docs/api-contracts.md`](docs/api-contracts.md): convenções REST, catálogo completo de endpoints `/api/v1/*` e contratos em `@qualidade5s/shared`.
+
 ## Comandos
 
 Rode da raiz com `-w @qualidade5s/api`, ou dentro desta pasta:

@@ -7,6 +7,23 @@ Instruções para agentes de IA (e pessoas) que trabalham neste repositório. Ca
 
 Leia também o [`README.md`](README.md) (arquitetura, Docker e Coolify).
 
+## Documentação do produto e arquitetura
+
+Antes de planejar ou implementar qualquer funcionalidade, consulte a documentação de produto na raiz e a arquitetura específica de cada app:
+
+- [`docs/roadmap.md`](docs/roadmap.md): passo a passo de construção do produto (Fases 0 a 7) e critérios de pronto por marco.
+- [`docs/spec.md`](docs/spec.md): especificação inicial e visão geral do produto.
+- PRDs detalhados (com User Stories e regras de negócio) em `docs/prds/`:
+  - [`01-identidade-e-cadastros.md`](docs/prds/01-identidade-e-cadastros.md): Microsoft Entra ID, RBAC e cadastros administrativos.
+  - [`02-auditoria-e-evidencias.md`](docs/prds/02-auditoria-e-evidencias.md): execução do checklist 5S e trava de foto obrigatória.
+  - [`03-motor-pontuacao-e-excelencia.md`](docs/prds/03-motor-pontuacao-e-excelencia.md): cálculo proporcional (N.A.) e Trava de Excelência.
+  - [`04-planos-de-acao.md`](docs/prds/04-planos-de-acao.md): planos 5W2H, baixa com foto "Depois" e reabertura.
+  - [`05-offline-e-sincronizacao.md`](docs/prds/05-offline-e-sincronizacao.md): PWA, IndexedDB e sincronização idempotente.
+  - [`06-dashboard-e-ranking.md`](docs/prds/06-dashboard-e-ranking.md): ranking de áreas, KPIs e exportação Excel/PDF.
+  - [`07-evolucao-reincidencia-e-benchmarking.md`](docs/prds/07-evolucao-reincidencia-e-benchmarking.md): Fase 2 — reincidência de NCs e comparativo multi-unidades.
+- Arquitetura da API: [`apps/api/docs/architecture.md`](apps/api/docs/architecture.md), [`apps/api/docs/database.md`](apps/api/docs/database.md) e [`apps/api/docs/api-contracts.md`](apps/api/docs/api-contracts.md).
+- Arquitetura do frontend: [`apps/web/docs/architecture.md`](apps/web/docs/architecture.md) e [`apps/web/docs/offline-sync.md`](apps/web/docs/offline-sync.md).
+
 ## Idioma
 
 - Textos para o usuário, comentários, mensagens de erro e documentação: **português do Brasil**, com acentuação correta.
