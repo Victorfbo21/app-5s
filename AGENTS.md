@@ -23,6 +23,7 @@ Antes de planejar ou implementar qualquer funcionalidade, consulte a documentaç
   - [`07-evolucao-reincidencia-e-benchmarking.md`](docs/prds/07-evolucao-reincidencia-e-benchmarking.md): Fase 2 — reincidência de NCs e comparativo multi-unidades.
 - Arquitetura da API: [`apps/api/docs/architecture.md`](apps/api/docs/architecture.md), [`apps/api/docs/database.md`](apps/api/docs/database.md) e [`apps/api/docs/api-contracts.md`](apps/api/docs/api-contracts.md).
 - Arquitetura do frontend: [`apps/web/docs/architecture.md`](apps/web/docs/architecture.md) e [`apps/web/docs/offline-sync.md`](apps/web/docs/offline-sync.md).
+- Prototipação e codificação com Penpot MCP: skill [`.agents/skills/penpot-frontend/SKILL.md`](.agents/skills/penpot-frontend/SKILL.md).
 
 ## Idioma
 

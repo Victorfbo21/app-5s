@@ -8,6 +8,7 @@ Consulte a especificação arquitetural antes de criar features, rotas ou fluxos
 
 - [`docs/architecture.md`](docs/architecture.md): mapa de features e rotas RBAC, autenticação Microsoft Entra ID (MSAL), cliente HTTP, design system mobile-first e compressão de imagens.
 - [`docs/offline-sync.md`](docs/offline-sync.md): PWA (`vite-plugin-pwa`), modelagem IndexedDB (`Dexie.js`), gestão de sessão offline e máquina de estados da fila de sincronização.
+- Skill [`.agents/skills/penpot-frontend/SKILL.md`](../../.agents/skills/penpot-frontend/SKILL.md): fluxo de prototipação no Penpot e codificação de interfaces via MCP.
 
 ## Comandos
 
